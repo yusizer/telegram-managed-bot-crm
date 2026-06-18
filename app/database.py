@@ -7,9 +7,29 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_asyn
 from .config import settings
 from .models import Base
 
+
+def _normalize_db_url(url: str) -> str:
+    """Make a Neon/asyncpg connection string work as-is.
+
+    Two fixes so the user can paste a provider string verbatim:
+    - ``postgresql://`` / ``postgres://`` → ``postgresql+asyncpg://`` (async driver);
+    - ``sslmode=`` → ``ssl=`` (asyncpg doesn't accept psycopg's sslmode).
+    SQLite URLs are returned unchanged.
+    """
+    if url.startswith("sqlite"):
+        return url
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            url = "postgresql+asyncpg://" + url[len(prefix):]
+            break
+    if "sslmode=" in url:
+        url = url.replace("sslmode=", "ssl=")
+    return url
+
+
 # asyncpg wants the postgresql+asyncpg:// scheme; SQLite uses aiosqlite.
 engine = create_async_engine(
-    settings.database_url,
+    _normalize_db_url(settings.database_url),
     echo=False,
     pool_pre_ping=True,
 )
