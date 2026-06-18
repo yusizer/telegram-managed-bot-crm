@@ -30,9 +30,21 @@ class Settings(BaseSettings):
     # Redis (optional, for FSM storage)
     redis_url: str = ""
 
+    # Webhook mode — required on Render free (long-polling dies when the web
+    # service spins down). Set WEBHOOK_URL or rely on Render's RENDER_EXTERNAL_URL.
+    webhook_url: str = ""
+    webhook_secret: str = ""  # X-Telegram-Bot-Api-Secret-Token; derived if empty
+
     @property
     def use_redis_fsm(self) -> bool:
         return bool(self.redis_url)
+
+    @property
+    def effective_webhook_secret(self) -> str:
+        if self.webhook_secret:
+            return self.webhook_secret
+        tail = self.manager_bot_token.split(":")[-1]
+        return tail[:16] if tail else "managed-bot-crm"
 
 
 settings = Settings()

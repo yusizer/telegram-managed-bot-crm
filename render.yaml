@@ -31,5 +31,10 @@ services:
         sync: false
       - key: SESSION_SECRET
         generateValue: true
+      # Webhook mode: the public URL of this service. Required on the free plan
+      # (long-polling dies when the service spins down). Falls back to Render's
+      # RENDER_EXTERNAL_URL if unset.
+      - key: WEBHOOK_URL
+        value: https://telegram-managed-bot-crm.onrender.com
       - key: WEB_HOST
         value: 0.0.0.0

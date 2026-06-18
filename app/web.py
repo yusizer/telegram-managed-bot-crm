@@ -47,6 +47,23 @@ async def health():
     return {"status": "ok", "demo_mode": settings.demo_mode}
 
 
+@app.post("/bot/webhook")
+async def bot_webhook(request: Request):
+    """Telegram posts updates here. Webhook mode keeps the bot alive on Render
+    free (the service spins down between requests, which breaks long-polling)."""
+    secret = request.headers.get("x-telegram-bot-api-secret-token", "")
+    if secret != settings.effective_webhook_secret:
+        raise HTTPException(status_code=401, detail="bad secret token")
+    # Lazy import so the admin app stays light (tests import app.web without the bot graph).
+    from aiogram.types import Update
+
+    from .bot.manager import manager_bot, manager_dp
+
+    update = Update.model_validate(await request.json())
+    await manager_dp.feed_update(manager_bot, update)
+    return {"ok": True}
+
+
 @app.get("/login", response_class=HTMLResponse)
 async def login_form(request: Request):
     return templates.TemplateResponse(request, "login.html", {"error": None})

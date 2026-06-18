@@ -19,22 +19,43 @@ from .web import app as web_app
 log = logging.getLogger("managed-bot-crm")
 
 
-async def _run_bots() -> None:
-    bot, dp = build_manager()
+async def _run_bots(bot, dp) -> None:
+    """Local-dev polling fallback (not used on Render free — it spins down)."""
     await bot.delete_webhook(drop_pending_updates=True)
     n = await load_and_spawn_all()
-    log.info("started manager bot; spawned %d child bot(s); running=%d", n, running_count())
+    log.info("started manager bot (polling); spawned %d child bot(s); running=%d", n, running_count())
     try:
         await dp.start_polling(bot)
     except asyncio.CancelledError:
         pass
 
 
+def _webhook_base_url() -> str:
+    """Public base URL for the webhook. WEBHOOK_URL wins, then Render's env."""
+    return (settings.webhook_url or os.environ.get("RENDER_EXTERNAL_URL", "")).rstrip("/")
+
+
 async def _main() -> None:
     await init_db()
     await seed_if_empty()
 
-    bot_task = asyncio.create_task(_run_bots(), name="bots")
+    bot, dp = build_manager()
+    base_url = _webhook_base_url()
+
+    if base_url:
+        # Webhook mode: every incoming Telegram message wakes the service.
+        url = f"{base_url}/bot/webhook"
+        await bot.set_webhook(
+            url=url,
+            secret_token=settings.effective_webhook_secret,
+            allowed_updates=["message", "callback_query"],
+        )
+        n = await load_and_spawn_all()  # real child bots (0 in demo mode)
+        log.info("webhook set -> %s; spawned %d child bot(s)", url, n)
+        bot_task = None
+    else:
+        # Local dev: long-polling.
+        bot_task = asyncio.create_task(_run_bots(bot, dp), name="bots")
 
     config = uvicorn.Config(
         web_app,
@@ -49,11 +70,14 @@ async def _main() -> None:
     try:
         await server.serve()
     finally:
-        bot_task.cancel()
-        try:
-            await bot_task
-        except asyncio.CancelledError:
-            pass
+        if bot_task is not None:
+            bot_task.cancel()
+            try:
+                await bot_task
+            except asyncio.CancelledError:
+                pass
+        elif base_url:
+            await bot.delete_webhook()
 
 
 def main() -> None:
