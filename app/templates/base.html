@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Managed Bot CRM{% endblock %}</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --text:#e7e9ee; --muted:#9aa3b2; --accent:#5b8cff; --ok:#3ecf8e; --warn:#f5a524; --line:#262a34; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; }
+  header a { color:var(--muted); text-decoration:none; }
+  header a:hover { color:var(--text); }
+  header .brand { font-weight:700; color:var(--text); margin-right:auto; }
+  main { max-width:1080px; margin:0 auto; padding:24px 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .muted { color:var(--muted); }
+  a { color:var(--accent); }
+  .btn { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; font-size:14px; }
+  .btn.ghost { background:transparent; border:1px solid var(--line); color:var(--text); }
+  input,textarea,select { background:#0c0e12; border:1px solid var(--line); color:var(--text); border-radius:8px; padding:8px 10px; font:inherit; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .pill { padding:2px 8px; border-radius:999px; font-size:12px; }
+  .pill.new { background:rgba(59,207,142,.15); color:var(--ok); }
+  .pill.contacted { background:rgba(245,165,36,.15); color:var(--warn); }
+  .pill.closed { background:rgba(154,163,178,.18); color:var(--muted); }
+  .bars { display:flex; gap:6px; align-items:flex-end; height:90px; }
+  .bar { flex:1; background:var(--accent); border-radius:4px 4px 0 0; min-width:0; position:relative; }
+  .bar span { position:absolute; bottom:-18px; left:0; right:0; text-align:center; font-size:10px; color:var(--muted); }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media(max-width:760px){ .grid2{ grid-template-columns:1fr } }
+  h2 { margin:0 0 12px; font-size:18px; }
+  h3 { margin:0 0 8px; font-size:15px; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand">🤖 Managed Bot CRM</span>
+  {% if request.session.get('admin') %}
+  <a href="/">Тенанты</a>
+  <a href="/logout">Выйти</a>
+  {% endif %}
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

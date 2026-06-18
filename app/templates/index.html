@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Тенанты — Managed Bot CRM{% endblock %}
+{% block content %}
+<div class="card">
+  <h2>Тенанты</h2>
+  <p class="muted">Каждая строка — отдельный бизнес со своим Telegram-ботом (Managed Bots 9.6) и изолированными данными.</p>
+  <table>
+    <thead><tr><th>Бизнес</th><th>Slug</th><th>Бот</th><th>Лиды</th><th>Новые</th><th>Demo</th></tr></thead>
+    <tbody>
+    {% for t in tenants %}
+      <tr>
+        <td><a href="/tenant/{{ t.tenant.id }}">{{ t.tenant.name }}</a></td>
+        <td class="muted">{{ t.tenant.slug }}</td>
+        <td>{{ "✅" if t.has_bot else "—" }}</td>
+        <td>{{ t.total }}</td>
+        <td>{{ t.new }}</td>
+        <td>{{ "demo" if t.tenant.is_demo else "real" }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

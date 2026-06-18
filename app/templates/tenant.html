@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ tenant.name }} — Managed Bot CRM{% endblock %}
+{% block content %}
+<h2>{{ tenant.name }}</h2>
+<p class="muted">slug: {{ tenant.slug }} · {{ "демо-тенант" if tenant.is_demo else "реальный managed-бот" }}</p>
+
+<div class="grid2">
+  <div class="card">
+    <h3>Лиды по статусу</h3>
+    <div class="row">
+      <span class="pill new">новые: {{ by_status.new }}</span>
+      <span class="pill contacted">в работе: {{ by_status.contacted }}</span>
+      <span class="pill closed">закрыто: {{ by_status.closed }}</span>
+      <span class="muted">всего: {{ total }}</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Лиды за 7 дней</h3>
+    {% set m = per_day|map(attribute='count')|max or 1 %}
+    <div class="bars">
+      {% for d in per_day %}
+        <div class="bar" style="height:{{ (d.count / m * 80)|round }}px" title="{{ d.day }}: {{ d.count }}">
+          <span>{{ d.day[5:] }}</span>
+        </div>
+      {% endfor %}
+    </div>
+    <div style="height:22px"></div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Заявки</h3>
+  {% if leads %}
+  <table>
+    <thead><tr><th>#</th><th>Имя</th><th>Контакт</th><th>Услуга</th><th>Комментарий</th><th>Дата</th><th>Статус</th></tr></thead>
+    <tbody>
+    {% for l in leads %}
+      <tr>
+        <td class="muted">{{ l.id }}</td>
+        <td>{{ l.name }}</td>
+        <td>{{ l.contact }}</td>
+        <td>{{ l.service or "—" }}</td>
+        <td class="muted">{{ l.note[:40] }}</td>
+        <td class="muted">{{ l.created_at.strftime('%Y-%m-%d') }}</td>
+        <td>
+          <form method="post" action="/lead/{{ l.id }}/status" style="display:flex;gap:6px;">
+            <select name="status" onchange="this.form.submit()">
+              {% for s in ['new','contacted','closed'] %}
+              <option value="{{ s }}" {{ 'selected' if l.status==s else '' }}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">Заявок пока нет.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>База знаний (FAQ)</h3>
+  <form method="post" action="/tenant/{{ tenant.id }}/faq" class="row" style="flex-direction:column;align-items:stretch;margin-bottom:14px;">
+    <input name="question" placeholder="Вопрос" required>
+    <textarea name="answer" placeholder="Ответ" rows="2" required></textarea>
+    <button class="btn" type="submit">Добавить FAQ</button>
+  </form>
+  {% if faqs %}
+  <table>
+    <thead><tr><th>Вопрос</th><th>Ответ</th><th></th></tr></thead>
+    <tbody>
+    {% for f in faqs %}
+      <tr>
+        <td>{{ f.question }}</td>
+        <td class="muted">{{ f.answer[:60] }}</td>
+        <td>
+          <form method="post" action="/tenant/{{ tenant.id }}/faq/{{ f.id }}/delete">
+            <button class="btn ghost" type="submit">удалить</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">FAQ пуст.</p>{% endif %}
+</div>
+{% endblock %}
